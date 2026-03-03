@@ -1,1 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Delta-8 ↔ Delta-9 Dosage Converter | Mood</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
+  <style>
+    html, body {
+      margin: 0; padding: 0;
+      font-family: 'DM Sans', 'Helvetica Neue', Arial, sans-serif;
+      background: transparent; overflow-x: hidden;
+    }
+    * { box-sizing: border-box; }
 
+    .converter-wrapper {
+      width: 100%; max-width: 520px;
+      margin: 0 auto; padding: 24px 16px;
+    }
+    .converter-card {
+      background: #FFFFFF; border-radius: 20px;
+      border: 1px solid #E8E8E8; overflow: hidden;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.06);
+      padding: 36px 32px;
+    }
+
+    .card-header { text-align: center; margin-bottom: 28px; }
+    .card-icon { font-size: 40px; margin-bottom: 12px; }
+    .card-header h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: 24px; font-weight: 800; color: #1A1A1A;
+      margin: 0 0 8px; line-height: 1.2;
+    }
+    .card-header p {
+      color: #888; font-size: 13px; line-height: 1.5; margin: 0;
+    }
+
+    /* Toggle */
+    .direction-toggle {
+      display: flex; background: #F4F4F4; border-radius: 10px;
+      padding: 4px; margin-bottom: 28px; position: relative;
+    }
+    .toggle-btn {
+      flex: 1; padding: 10px 8px; font-size: 13px; font-weight: 600;
+      color: #888; background: none; border: none; border-radius: 8px;
+      cursor: pointer; font-family: inherit; transition: all 0.25s ease;
+      position: relative; z-index: 1;
+    }
+    .toggle-btn.active { color: #FFF; }
+    .toggle-slider {
+      position: absolute; top: 4px; left: 4px;
+      width: calc(50% - 4px); height: calc(100% - 8px);
+      background: #2D4A3E; border-radius: 8px;
+      transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .toggle-slider.right { transform: translateX(100%); }
+
+    /* Input area */
+    .input-section { margin-bottom: 24px; }
+    .input-label {
+      font-size: 12px; font-weight: 600; color: #999;
+      text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px;
+    }
+    .input-row { display: flex; align-items: center; gap: 12px; }
+    .dose-input {
+      flex: 1; font-size: 36px; font-weight: 700; color: #1A1A1A;
+      border: none; border-bottom: 2px solid #E0E0E0; background: transparent;
+      padding: 8px 0; font-family: inherit; outline: none;
+      transition: border-color 0.2s ease; width: 100%;
+    }
+    .dose-input:focus { border-color: #2D4A3E; }
+    .dose-input::placeholder { color: #DDD; }
+    .unit-label {
+      font-size: 16px; font-weight: 600; color: #999; white-space: nowrap;
+    }
+
+    /* Slider */
+    .slider-container { margin-top: 12px; }
+    .dose-slider {
+      -webkit-appearance: none; appearance: none;
+      width: 100%; height: 6px; border-radius: 3px;
+      background: linear-gradient(to right, #2D4A3E var(--pct, 10%), #F0F0F0 var(--pct, 10%));
+      outline: none; cursor: pointer;
+    }
+    .dose-slider::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none;
+      width: 22px; height: 22px; border-radius: 50%;
+      background: #2D4A3E; border: 3px solid #FFF;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.15); cursor: pointer;
+    }
+    .dose-slider::-moz-range-thumb {
+      width: 22px; height: 22px; border-radius: 50%;
+      background: #2D4A3E; border: 3px solid #FFF;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.15); cursor: pointer;
+    }
+    .slider-labels {
+      display: flex; justify-content: space-between;
+      font-size: 11px; color: #BBB; margin-top: 4px;
+    }
+
+    /* Divider */
+    .equals-divider {
+      display: flex; align-items: center; gap: 12px;
+      margin-bottom: 24px;
+    }
+    .divider-line { flex: 1; height: 1px; background: #EFEFEF; }
+    .equals-icon {
+      font-size: 18px; font-weight: 700; color: #2D4A3E;
+      background: #EBF5F0; width: 36px; height: 36px;
+      border-radius: 50%; display: flex; align-items: center;
+      justify-content: center;
+    }
+
+    /* Result */
+    .result-section { margin-bottom: 24px; }
+    .result-value {
+      font-size: 40px; font-weight: 800; color: #2D4A3E;
+      font-family: 'DM Sans', sans-serif; line-height: 1;
+    }
+    .result-unit { font-size: 16px; font-weight: 600; color: #999; margin-left: 4px; }
+    .result-note {
+      font-size: 13px; color: #999; margin-top: 6px; line-height: 1.5;
+    }
+
+    /* Experience meter */
+    .experience-section {
+      background: #FAFAFA; border-radius: 14px; padding: 20px;
+      margin-bottom: 24px;
+    }
+    .exp-header {
+      font-size: 12px; font-weight: 600; color: #999;
+      text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 14px;
+    }
+    .exp-meter {
+      height: 8px; background: #EFEFEF; border-radius: 4px;
+      overflow: hidden; margin-bottom: 10px;
+    }
+    .exp-fill {
+      height: 100%; border-radius: 4px;
+      transition: width 0.5s ease, background 0.5s ease;
+    }
+    .exp-label {
+      font-size: 14px; font-weight: 600; color: #333; margin: 0;
+    }
+    .exp-desc {
+      font-size: 13px; color: #888; margin: 4px 0 0; line-height: 1.5;
+    }
+
+    /* Product rec */
+    .product-rec {
+      border: 1px solid #E8E8E8; border-radius: 14px;
+      padding: 18px 20px; display: flex; align-items: center;
+      justify-content: space-between; gap: 16px;
+      margin-bottom: 4px;
+    }
+    .rec-info h3 {
+      font-size: 14px; font-weight: 700; color: #1A1A1A;
+      margin: 0 0 3px;
+    }
+    .rec-info p { font-size: 12px; color: #888; margin: 0; }
+    .rec-btn {
+      background: #2D4A3E; color: #FFF; border: none; border-radius: 10px;
+      padding: 10px 20px; font-size: 13px; font-weight: 700;
+      cursor: pointer; font-family: inherit; white-space: nowrap;
+      transition: all 0.2s ease; text-decoration: none;
+    }
+    .rec-btn:hover { background: #3B5E4F; transform: scale(1.03); }
+
+    .footer-note {
+      text-align: center; color: #BBB; font-size: 11px;
+      margin-top: 16px; line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+
+<div class="converter-wrapper">
+  <div class="converter-card">
+    <div class="card-header">
+      <div class="card-icon">⚖️</div>
+      <h1>Delta-8 ↔ Delta-9 Converter</h1>
+      <p>See equivalent doses and what to expect at each level.</p>
+    </div>
+
+    <!-- Direction toggle -->
+    <div class="direction-toggle" id="toggle">
+      <div class="toggle-slider" id="toggleSlider"></div>
+      <button class="toggle-btn active" id="togD8" data-dir="d8tod9">Delta-8 → Delta-9</button>
+      <button class="toggle-btn" id="togD9" data-dir="d9tod8">Delta-9 → Delta-8</button>
+    </div>
+
+    <!-- Input -->
+    <div class="input-section">
+      <div class="input-label" id="inputLabel">Your Delta-8 dose</div>
+      <div class="input-row">
+        <input type="number" class="dose-input" id="doseInput" value="25" min="1" max="100" placeholder="25">
+        <span class="unit-label">mg</span>
+      </div>
+      <div class="slider-container">
+        <input type="range" class="dose-slider" id="doseSlider" min="1" max="100" value="25">
+        <div class="slider-labels"><span>1 mg</span><span>100 mg</span></div>
+      </div>
+    </div>
+
+    <!-- Equals -->
+    <div class="equals-divider">
+      <div class="divider-line"></div>
+      <div class="equals-icon">≈</div>
+      <div class="divider-line"></div>
+    </div>
+
+    <!-- Result -->
+    <div class="result-section">
+      <div class="input-label" id="resultLabel">Equivalent Delta-9 dose</div>
+      <div>
+        <span class="result-value" id="resultValue">15</span>
+        <span class="result-unit">mg</span>
+      </div>
+      <div class="result-note" id="resultNote">Based on Delta-8 being approximately 60% of Delta-9's potency.</div>
+    </div>
+
+    <!-- Experience level -->
+    <div class="experience-section">
+      <div class="exp-header">Expected intensity</div>
+      <div class="exp-meter"><div class="exp-fill" id="expFill" style="width:50%; background: #E8A838;"></div></div>
+      <p class="exp-label" id="expLabel">Moderate</p>
+      <p class="exp-desc" id="expDesc">Full relaxation. Great for winding down after a long day.</p>
+    </div>
+
+    <!-- Product recommendation -->
+    <div class="product-rec" id="productRec">
+      <div class="rec-info">
+        <h3 id="recName">15mg Delta-9 THC Gummies</h3>
+        <p id="recDesc">Mood's #1 bestseller · 900,000+ customers</p>
+      </div>
+      <a class="rec-btn" id="recBtn" href="https://mood.com/product/15mg-delta-9-thc-gummies" target="_blank" rel="noopener noreferrer">Shop</a>
+    </div>
+  </div>
+  <p class="footer-note">Individual responses vary. Start low and go slow. Not medical advice.</p>
+</div>
+
+<script>
+  var direction = "d8tod9"; // or "d9tod8"
+  var doseInput = document.getElementById("doseInput");
+  var doseSlider = document.getElementById("doseSlider");
+  var inputLabel = document.getElementById("inputLabel");
+  var resultLabel = document.getElementById("resultLabel");
+  var resultValue = document.getElementById("resultValue");
+  var resultNote = document.getElementById("resultNote");
+  var expFill = document.getElementById("expFill");
+  var expLabel = document.getElementById("expLabel");
+  var expDesc = document.getElementById("expDesc");
+  var recName = document.getElementById("recName");
+  var recDesc = document.getElementById("recDesc");
+  var recBtn = document.getElementById("recBtn");
+  var toggleSlider = document.getElementById("toggleSlider");
+  var togD8 = document.getElementById("togD8");
+  var togD9 = document.getElementById("togD9");
+
+  // Products keyed by D9-equivalent ranges
+  var products = [
+    { maxD9: 5, name: "Micro-Dose Delta-9 THC Gummies", desc: "5mg each · Perfect for beginners", url: "https://mood.com/product/micro-dose-delta-9-thc-gummies" },
+    { maxD9: 15, name: "15mg Delta-9 THC Gummies", desc: "Mood's #1 bestseller · 900,000+ customers", url: "https://mood.com/product/15mg-delta-9-thc-gummies" },
+    { maxD9: 25, name: "Chillout 25mg Delta-8 Gummies", desc: "Smooth & mellow · Great for winding down", url: "https://mood.com/product/chillout-25mg-delta-8-thc-gummies" },
+    { maxD9: 999, name: "Hero Dose Rapid Onset Gummies", desc: "For experienced users · Fast-acting formula", url: "https://mood.com/product/hero-dose-rapid-onset-thc-gummies" }
+  ];
+
+  var levels = [
+    { maxD9: 5, pct: 15, color: "#4A9E7E", label: "Microdose", desc: "Subtle calm and mood lift. Great for staying sharp with a gentle background ease." },
+    { maxD9: 10, pct: 30, color: "#4A9E7E", label: "Low", desc: "Noticeable relaxation without heavy effects. Good for social settings and light creativity." },
+    { maxD9: 15, pct: 50, color: "#E8A838", label: "Moderate", desc: "Full relaxation. Great for winding down after a long day." },
+    { maxD9: 25, pct: 70, color: "#D4782F", label: "Strong", desc: "Deep relaxation with noticeable euphoria. Best for experienced users." },
+    { maxD9: 40, pct: 85, color: "#C0513A", label: "Very Strong", desc: "Intense full-body effects. Only for those with established tolerance." },
+    { maxD9: 999, pct: 100, color: "#993333", label: "Hero Dose", desc: "Maximum intensity. Reserved for highly experienced consumers only." }
+  ];
+
+  function convert(val) {
+    if (direction === "d8tod9") return Math.round(val * 0.6);
+    return Math.round(val / 0.6);
+  }
+
+  function getD9Equivalent(val) {
+    if (direction === "d8tod9") return Math.round(val * 0.6);
+    return val; // already D9
+  }
+
+  function update() {
+    var raw = parseInt(doseInput.value) || 1;
+    if (raw < 1) raw = 1;
+    if (raw > 100) raw = 100;
+    doseInput.value = raw;
+    doseSlider.value = raw;
+
+    var pct = ((raw - 1) / 99) * 100;
+    doseSlider.style.setProperty("--pct", pct + "%");
+
+    var converted = convert(raw);
+    resultValue.textContent = converted;
+
+    // D9 equivalent for experience level
+    var d9eq = getD9Equivalent(raw);
+
+    // Experience level
+    for (var i = 0; i < levels.length; i++) {
+      if (d9eq <= levels[i].maxD9) {
+        expFill.style.width = levels[i].pct + "%";
+        expFill.style.background = levels[i].color;
+        expLabel.textContent = levels[i].label;
+        expDesc.textContent = levels[i].desc;
+        break;
+      }
+    }
+
+    // Product rec — use D9 equivalent
+    var recD9 = (direction === "d8tod9") ? converted : raw;
+    for (var j = 0; j < products.length; j++) {
+      if (recD9 <= products[j].maxD9 || j === products.length - 1) {
+        recName.textContent = products[j].name;
+        recDesc.textContent = products[j].desc;
+        recBtn.href = products[j].url;
+        break;
+      }
+    }
+
+    sendHeight();
+  }
+
+  function setDirection(dir) {
+    direction = dir;
+    if (dir === "d8tod9") {
+      toggleSlider.classList.remove("right");
+      togD8.classList.add("active");
+      togD9.classList.remove("active");
+      inputLabel.textContent = "Your Delta-8 dose";
+      resultLabel.textContent = "Equivalent Delta-9 dose";
+      resultNote.textContent = "Based on Delta-8 being approximately 60% of Delta-9's potency.";
+    } else {
+      toggleSlider.classList.add("right");
+      togD9.classList.add("active");
+      togD8.classList.remove("active");
+      inputLabel.textContent = "Your Delta-9 dose";
+      resultLabel.textContent = "Equivalent Delta-8 dose";
+      resultNote.textContent = "You'll need roughly 1.7× the milligrams in Delta-8 to match Delta-9.";
+    }
+    update();
+  }
+
+  togD8.addEventListener("click", function() { setDirection("d8tod9"); });
+  togD9.addEventListener("click", function() { setDirection("d9tod8"); });
+
+  doseInput.addEventListener("input", function() {
+    doseSlider.value = doseInput.value;
+    update();
+  });
+  doseSlider.addEventListener("input", function() {
+    doseInput.value = doseSlider.value;
+    update();
+  });
+
+  function sendHeight() {
+    var h = document.documentElement.scrollHeight;
+    window.parent.postMessage({ type: "quiz-resize", height: h }, "*");
+  }
+
+  // Init
+  update();
+  window.addEventListener("load", sendHeight);
+</script>
+</body>
+</html>
